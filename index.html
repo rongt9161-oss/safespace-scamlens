@@ -227,7 +227,7 @@ function analyzeLinks(text){
   for (const raw of urls){
     const url = raw.replace(/[.,;:]+$/, "");
     let host = "";
-    try { host = new URL(url.startsWith("http") ? url : "https://" + url).hostname.toLowerCase(); }
+    try { host = new URL(url.startsWith("http") ? url : "https://" + url).hostname.toLowerCase().replace(/^www\./, ""); }
     catch(e){ findings.push({points:1, url, note:"This link could not be parsed as a normal web address - treat it with extra suspicion."}); continue; }
     if (/^http:\/\//i.test(url))
       findings.push({points:2, url, note:"The link uses http://, not https:// - it is not encrypted, which real sign-in and payment pages always are."});
@@ -409,6 +409,12 @@ for (const s of SAMPLES){
   b.addEventListener("click", () => { msgEl.value = s.text; render(s.text); });
   chipsEl.appendChild(b);
 }
+
+/* Deep link: ?sample=1..5 loads and analyzes that sample (handy for judges and demos) */
+(function(){
+  const n = parseInt(new URLSearchParams(location.search).get("sample") || "", 10);
+  if (n >= 1 && n <= SAMPLES.length){ msgEl.value = SAMPLES[n - 1].text; render(SAMPLES[n - 1].text); }
+})();
 </script>
 </body>
 </html>
