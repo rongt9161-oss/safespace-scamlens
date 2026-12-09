@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScamLens — See why a suspicious message looks risky</title>
+<meta name="description" content="Paste a suspicious text, email, or chat message. ScamLens explains, in plain language, exactly which phrases look like scam red flags — 100% privately, in your browser.">
+<style>
+  :root{
+    --ink:#17242e; --muted:#54687a; --bg:#f4f7f5; --card:#ffffff;
+    --brand:#0d5c63; --brand-dark:#083f45; --line:#d9e2e0;
+    --green:#1d7a3a; --green-bg:#e5f4e9;
+    --amber:#9a6a00; --amber-bg:#fdf3d7;
+    --orange:#b34d00; --orange-bg:#fdebd9;
+    --red:#b3261e; --red-bg:#fbe7e5;
+    --mark:#ffe08a; --mark-link:#ffc9c2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px 64px}
+  header{padding:38px 0 8px;text-align:left}
+  .logo{font-size:2.1rem;font-weight:800;letter-spacing:-.02em;color:var(--brand-dark)}
+  .logo span{color:var(--brand)}
+  .tagline{font-size:1.16rem;color:var(--muted);max-width:640px;margin:6px 0 0}
+  .privacy{display:flex;gap:10px;align-items:flex-start;background:var(--green-bg);border:1px solid #bfe3cc;
+    border-radius:var(--radius);padding:12px 16px;margin:20px 0 26px;font-size:.98rem}
+  .privacy svg{flex:0 0 auto;margin-top:2px}
+  .privacy strong{color:var(--green)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;
+    box-shadow:0 1px 3px rgba(20,40,50,.05)}
+  .card h2{margin:0 0 6px;font-size:1.15rem}
+  .hint{color:var(--muted);font-size:.93rem;margin:0 0 12px}
+  textarea{width:100%;min-height:190px;border:1.5px solid var(--line);border-radius:10px;padding:14px;
+    font:inherit;font-size:1rem;resize:vertical;background:#fcfdfd}
+  textarea:focus{outline:3px solid #bfe0e3;border-color:var(--brand)}
+  .samples{margin:14px 0 4px}
+  .samples p{margin:0 0 8px;font-size:.9rem;color:var(--muted);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--brand);color:var(--brand-dark);background:#eef7f7;border-radius:999px;
+    padding:7px 13px;font-size:.9rem;cursor:pointer;font-weight:600}
+  .chip:hover{background:#dceeee}
+  .chip.control{border-color:#8aa5a0;color:#3c5a55;background:#f2f5f4}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  button.primary{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:13px 26px;
+    font-size:1.05rem;font-weight:700;cursor:pointer}
+  button.primary:hover{background:var(--brand-dark)}
+  button.ghost{background:#fff;color:var(--muted);border:1.5px solid var(--line);border-radius:10px;
+    padding:13px 18px;font-size:1rem;cursor:pointer}
+  .empty-note{color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center}
+  /* results */
+  .verdict{border-radius:12px;padding:18px 20px;margin-bottom:18px}
+  .verdict .level{font-size:1.5rem;font-weight:800;margin:0 0 2px}
+  .verdict .sub{margin:0;font-size:1rem}
+  .verdict.v0{background:var(--green-bg);border:1.5px solid #a9d8b8}
+  .verdict.v1{background:var(--amber-bg);border:1.5px solid #ecd28a}
+  .verdict.v2{background:var(--orange-bg);border:1.5px solid #f2c193}
+  .verdict.v3{background:var(--red-bg);border:1.5px solid #f0aca6}
+  .meter{height:10px;background:#e6ecea;border-radius:99px;overflow:hidden;margin:14px 0 4px}
+  .meter i{display:block;height:100%;border-radius:99px;transition:width .4s ease}
+  .meter-label{font-size:.85rem;color:var(--muted);margin:0 0 14px}
+  .shown-msg{background:#fcfdfd;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    white-space:pre-wrap;word-break:break-word;font-size:1rem;margin-bottom:18px}
+  mark{border-radius:4px;padding:0 2px;color:inherit}
+  mark.f-text{background:var(--mark)}
+  mark.f-link{background:var(--mark-link);text-decoration:underline wavy rgba(179,38,30,.6)}
+  .evidence{list-style:none;margin:0 0 18px;padding:0}
+  .evidence li{border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:10px;
+    padding:12px 14px;margin-bottom:10px;background:#fff}
+  .evidence .cat{font-weight:700;font-size:.98rem}
+  .evidence .pts{float:right;color:var(--muted);font-size:.85rem;font-weight:600}
+  .evidence .why{margin:4px 0 0;color:#33475a;font-size:.95rem}
+  .evidence .hits{margin:6px 0 0;font-size:.9rem;color:var(--muted)}
+  .evidence .hits code{background:#f0f3f2;border-radius:5px;padding:1px 6px;font-size:.88em;color:#7a2d12}
+  .todo{list-style:none;margin:0;padding:0}
+  .todo li{padding:9px 0 9px 34px;position:relative;border-bottom:1px solid #eef2f1;font-size:1rem}
+  .todo li:last-child{border-bottom:0}
+  .todo li::before{content:"";position:absolute;left:2px;top:12px;width:17px;height:17px;border-radius:5px;
+    border:2px solid var(--brand);background:#eef7f7}
+  .disclaimer{font-size:.88rem;color:var(--muted);background:#f6f8f7;border-radius:10px;padding:12px 14px;margin-top:18px}
+  section.info{margin-top:34px}
+  section.info .card{margin-bottom:18px}
+  section.info h2{font-size:1.2rem}
+  section.info ul{margin:8px 0 0;padding-left:20px}
+  section.info li{margin-bottom:6px}
+  footer{margin-top:30px;color:var(--muted);font-size:.9rem;text-align:center}
+  a{color:var(--brand)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Scam<span>Lens</span></div>
+    <p class="tagline">Got a message that feels “off”? Paste it here. ScamLens points at the exact phrases scammers use — and explains, in plain language, why each one is a warning sign.</p>
+  </header>
+
+  <div class="privacy" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#1d7a3a" opacity=".18"/><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" stroke="#1d7a3a" stroke-width="1.6"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" stroke="#1d7a3a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><strong>100% private by design.</strong> The analysis runs entirely in your browser, on this page. Nothing you paste is sent to a server, stored, or tracked — you can even turn off your internet and it still works. That is deliberate: a tool that asks you to upload suspicious messages should not become a privacy risk itself.</div>
+  </div>
+
+  <main class="grid">
+    <div class="card">
+      <h2><label for="msg">1 · Paste the suspicious message</label></h2>
+      <p class="hint">A text, email, or chat message — paste the whole thing, including any links.</p>
+      <textarea id="msg" placeholder="Paste the message here…" aria-describedby="sampleLabel"></textarea>
+      <div class="samples">
+        <p id="sampleLabel">No message handy? Try a sample:</p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="analyzeBtn" type="button">Analyze this message</button>
+        <button class="ghost" id="clearBtn" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" aria-live="polite">
+      <h2>2 · What ScamLens finds</h2>
+      <div id="results">
+        <p class="empty-note">Your explanation will appear here — the risky phrases highlighted, why each one matters, and what to do instead.</p>
+      </div>
+    </div>
+  </main>
+
+  <section class="info">
+    <div class="card">
+      <h2>How it works</h2>
+      <ul>
+        <li><strong>It reads like a cautious human, not a black box.</strong> ScamLens checks the message against a built-in list of persuasion tricks scammers rely on — urgency, requests for passwords or codes, pressure to pay fees, prize claims, threats, and look-alike links — and shows you the exact words that triggered each warning.</li>
+        <li><strong>Every flag comes with its evidence.</strong> No unexplained scores from an AI model: if something is flagged, you see the phrase and a plain-language reason, so you can judge for yourself.</li>
+        <li><strong>It ends with an action, not just a warning.</strong> Each analysis finishes with a short “what to do instead” checklist matched to the tricks found in that message.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Honest limitations</h2>
+      <ul>
+        <li>ScamLens is <strong>rule-based</strong>. It catches the common patterns in its rule list; a brand-new scam written to avoid those phrases can score low. <strong>“No red flags found” never means “guaranteed safe.”</strong></li>
+        <li>It cannot check whether a link actually leads to a fake site, whether a phone number is real, or who sent the message — it only reads the words you paste.</li>
+        <li>When money or an account is at stake, the safest move is always the same: ignore the message's links and contact the organization through its official app, its real website typed by hand, or the number on the back of your card.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    ScamLens — built for <a href="https://safespace-hacks.devpost.com/">SafeSpace Hacks</a>. A prototype for spotting scam patterns, not a replacement for your bank's or provider's own security tools.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- Sample messages (all synthetic) ---------- */
+const SAMPLES = [
+  { label: "Bank impersonation text", text:
+"URGENT: Your Chase account has been temporarily locked due to unusual activity. Verify your identity within 24 hours or your account will be closed. Confirm your password and card number here: http://chase-secure-verify.com/signin" },
+  { label: "Delivery-fee scam", text:
+"USPS: Your package is on hold because a $1.99 redelivery fee is unpaid. Pay now to schedule redelivery and avoid the return of your parcel: https://bit.ly/3xK9pQ2" },
+  { label: "Prize scam", text:
+"CONGRATULATIONS! You have been selected as the winner of a $1,000 Walmart gift card. Claim your prize today - just cover the $4.95 shipping fee here: http://win-prize-claim.xyz/claim" },
+  { label: "Phishing email", text:
+"Dear Customer,\n\nWe detected a sign-in attempt from an unknown device. To keep your account safe, please confirm your password and enter the one-time verification code we sent you at: https://www.paypal-secure-login.net/verify\n\n- PayPal Security Team" },
+  { label: "A normal message (control)", control: true, text:
+"Hi Maya, this is a reminder from Greenfield Public Library: 'The Design of Everyday Things' is ready for pickup at the front desk. We will hold it for you until Friday. Please bring your library card. Questions? Call us at (555) 014-2280." }
+];
+
+/* ---------- Text red-flag rules ----------
+   Each rule: category shown to the user, points, patterns, plain-language why. */
+const TEXT_RULES = [
+  { id:"credentials", category:"Asks for passwords, codes, or card details", points:3,
+    why:"Real banks and companies never ask for your password, PIN, one-time code, or full card number by text or email. Anyone who asks for these is trying to get into your account.",
+    patterns:[/\bpassword\b/i, /\bpasscode\b/i, /\bPIN\b/, /one[- ]time (code|password|passcode)/i,
+      /verification code/i, /\bCVV\b/i, /card number/i, /social security number/i, /\bSSN\b/,
+      /seed phrase/i, /confirm your (identity|details|information)/i, /enter your (code|password|details)/i] },
+  { id:"payment", category:"Pressures you to pay a fee or send money", points:3,
+    why:"Scammers invent small 'fees' - redelivery, customs, shipping, processing - because a small amount feels harmless. Paying rarely costs just the fee: the payment page is there to harvest your card details.",
+    patterns:[/redelivery fee/i, /customs fee/i, /shipping fee/i, /processing fee/i, /handling fee/i,
+      /pay(ment)? (is )?(now )?(required|overdue|unpaid)/i, /\bpay now\b/i, /gift cards?\b/i,
+      /wire transfer/i, /send (the )?payment/i, /unpaid (fee|charge|balance)/i] },
+  { id:"prize", category:"Claims you won a prize or reward", points:3,
+    why:"'You won' is bait. Real lotteries and stores do not notify winners by random text, and a genuine prize never requires you to pay or hand over card details to receive it.",
+    patterns:[/you (have )?(won|been selected)/i, /congratulations/i, /\blottery\b/i,
+      /claim your (prize|reward|gift)/i, /selected as (a|the) winner/i, /winner of a/i,
+      /free (gift card|iphone|prize)/i, /\$\s?[\d,]+ (gift card|prize|cash)/i] },
+  { id:"urgency", category:"Rushes you with urgency or a deadline", points:2,
+    why:"Urgency is the trick itself: if you panic, you don't stop to check. Genuine account problems can be checked calmly, later, through official channels - they never depend on you acting within hours.",
+    patterns:[/\burgent(ly)?\b/i, /\bimmediately\b/i, /\bact now\b/i, /\bright now\b/i,
+      /within (the next )?\d+\s?(hours?|hrs?|minutes?|mins?|days?)/i,
+      /expires? (today|tonight|soon|in \d)/i, /final (notice|warning|reminder)/i,
+      /will be (closed|suspended|terminated|deleted|deactivated)/i,
+      /(account|card|access|service) (has been |was |is )?(temporarily )?(suspended|locked|blocked|deactivated)/i,
+      /last chance/i, /before it'?s too late/i, /avoid (the )?(return|suspension|closure|cancellation)/i] },
+  { id:"threats", category:"Threatens legal trouble or punishment", points:2,
+    why:"Real authorities and companies do not threaten arrest or lawsuits by text message, and never demand instant payment to make a threat go away.",
+    patterns:[/legal action/i, /\blawsuit\b/i, /arrest/i, /police will/i, /\bwarrant\b/i,
+      /prosecut/i, /court (action|order)/i, /face (charges|prosecution)/i] },
+  { id:"authority", category:"Leans on an official-sounding identity", points:1,
+    why:"Names like 'Security Team' or a generic 'Dear Customer' greeting cost nothing to fake. Real companies usually address you by name and never mind you checking through their official app instead.",
+    patterns:[/dear (customer|user|client|member|winner)\b/i,
+      /(security|fraud|support) (team|department|centre|center)/i,
+      /\b(IRS|HMRC)\b/, /this is (the|your) (bank|police|irs)/i] },
+  { id:"secrecy", category:"Asks you to keep it secret", points:2,
+    why:"Isolating you is a classic scam move: if you can't ask a friend, a bank teller, or a family member, you can't hear the warning that would stop the scam.",
+    patterns:[/do not (tell|share|inform|discuss)/i, /keep (this|it|our) (secret|confidential|between)/i,
+      /don'?t tell anyone/i] },
+  { id:"mule", category:"Offers money for moving money or packages", points:2,
+    why:"'Earn a commission for processing payments' is money laundering with a friendly name. The money is stolen, and the account that gets closed - or investigated - is yours.",
+    patterns:[/process(ing)? payments (for|on behalf)/i, /keep a (commission|percentage|cut)/i,
+      /reship(ping)? packages/i, /payment processing agent/i] }
+];
+
+/* ---------- Link analysis ---------- */
+const BRAND_DOMAINS = { paypal:"paypal.com", chase:"chase.com", apple:"apple.com", amazon:"amazon.com",
+  microsoft:"microsoft.com", usps:"usps.com", fedex:"fedex.com", dhl:"dhl.com", netflix:"netflix.com",
+  wellsfargo:"wellsfargo.com", bankofamerica:"bankofamerica.com", walmart:"walmart.com",
+  google:"google.com", facebook:"facebook.com", instagram:"instagram.com" };
+const SHORTENERS = ["bit.ly","tinyurl.com","rb.gy","cutt.ly","is.gd","t.co","shorturl.at","rebrand.ly","ow.ly"];
+
+function analyzeLinks(text){
+  const findings = []; // {points, note, url}
+  const urlRe = /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi;
+  const urls = text.match(urlRe) || [];
+  for (const raw of urls){
+    const url = raw.replace(/[.,;:]+$/, "");
+    let host = "";
+    try { host = new URL(url.startsWith("http") ? url : "https://" + url).hostname.toLowerCase(); }
+    catch(e){ findings.push({points:1, url, note:"This link could not be parsed as a normal web address - treat it with extra suspicion."}); continue; }
+    if (/^http:\/\//i.test(url))
+      findings.push({points:2, url, note:"The link uses http://, not https:// - it is not encrypted, which real sign-in and payment pages always are."});
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host))
+      findings.push({points:3, url, note:"The link leads to a raw IP address instead of a company domain - a hallmark of throwaway scam sites."});
+    if (SHORTENERS.includes(host))
+      findings.push({points:2, url, note:"A link shortener hides where this link really goes, so you cannot judge it before tapping."});
+    if (host.startsWith("xn--") || host.split(".").some(p => p.startsWith("xn--")))
+      findings.push({points:2, url, note:"The domain uses punycode (xn--), a trick used to imitate well-known brand names with look-alike characters."});
+    for (const brand of Object.keys(BRAND_DOMAINS)){
+      if (host.includes(brand) && host !== BRAND_DOMAINS[brand] && !host.endsWith("." + BRAND_DOMAINS[brand])){
+        findings.push({points:3, url, note:"The address contains '" + brand + "' but is NOT the real " + BRAND_DOMAINS[brand] + " - it is '" + host + "'. Scammers register look-alike domains like this."});
+        break;
+      }
+    }
+    const namePart = host.split(".")[0] || "";
+    if (/\d/.test(namePart) && !/^\d+$/.test(namePart))
+      findings.push({points:1, url, note:"The domain '" + host + "' mixes brand-like words with digits, which legitimate companies rarely do."});
+    if ((host.match(/-/g) || []).length >= 2)
+      findings.push({points:1, url, note:"The domain '" + host + "' is stuffed with hyphens and extra words ('secure', 'verify', 'login') - a common pattern in disposable phishing domains."});
+  }
+  return { urls, findings };
+}
+
+/* ---------- Core analysis ---------- */
+function analyze(text){
+  const hits = [];       // {start,end,kind:'text'|'link',ruleId?}
+  const byCategory = {}; // ruleId -> {rule, phrases:Set}
+  let score = 0;
+
+  for (const rule of TEXT_RULES){
+    const phrases = new Set();
+    for (const re of rule.patterns){
+      const flags = re.flags.includes("g") ? re.flags : re.flags + "g";
+      const gre = new RegExp(re.source, flags);
+      let m;
+      while ((m = gre.exec(text)) !== null){
+        phrases.add(m[0]);
+        hits.push({ start:m.index, end:m.index + m[0].length, kind:"text", ruleId:rule.id });
+        if (m[0].length === 0) gre.lastIndex++;
+      }
+    }
+    if (phrases.size){
+      byCategory[rule.id] = { rule, phrases:[...phrases] };
+      score += rule.points; // category counted once, no matter how many phrases match
+    }
+  }
+
+  const linkInfo = analyzeLinks(text);
+  let linkPoints = 0;
+  for (const f of linkInfo.findings){
+    linkPoints += f.points;
+    const idx = text.toLowerCase().indexOf(f.url.toLowerCase());
+    if (idx >= 0) hits.push({ start:idx, end:idx + f.url.length, kind:"link" });
+  }
+  score += linkPoints;
+
+  let level, levelIdx;
+  if (score === 0){ levelIdx = 0; level = "No red flags found"; }
+  else if (score <= 3){ levelIdx = 1; level = "A few things worth checking"; }
+  else if (score <= 6){ levelIdx = 2; level = "Several red flags - be careful"; }
+  else { levelIdx = 3; level = "High risk - this matches common scam patterns"; }
+
+  return { score, level, levelIdx, hits, byCategory, linkInfo };
+}
+
+/* ---------- Highlight rendering ---------- */
+function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function highlight(text, hits){
+  // sort by start, then longest first; drop overlaps (earliest wins)
+  const sorted = hits.slice().sort((a,b) => a.start - b.start || (b.end-b.start) - (a.end-a.start));
+  const kept = [];
+  let cursor = -1;
+  for (const h of sorted){ if (h.start >= cursor){ kept.push(h); cursor = h.end; } }
+  let out = "", pos = 0;
+  for (const h of kept){
+    out += escapeHtml(text.slice(pos, h.start));
+    out += '<mark class="' + (h.kind === "link" ? "f-link" : "f-text") + '">' + escapeHtml(text.slice(h.start, h.end)) + "</mark>";
+    pos = h.end;
+  }
+  out += escapeHtml(text.slice(pos));
+  return out;
+}
+
+/* ---------- What-to-do checklist ---------- */
+function buildChecklist(r){
+  const items = [];
+  const cats = r.byCategory;
+  if (r.linkInfo.urls.length)
+    items.push("Do not tap the link in the message - that is the part designed to hurt you.");
+  if (cats.urgency)
+    items.push("Slow down on purpose. Urgency is the trick: a real problem will still be there after you take ten minutes to check.");
+  if (cats.credentials)
+    items.push("Never share a password, PIN, or one-time code. A real bank will never ask for one - anyone asking is not your bank.");
+  if (cats.payment)
+    items.push("Do not pay any 'fee' to receive a package, prize, or refund - and never pay by gift card, wire transfer, or crypto.");
+  if (cats.prize)
+    items.push("If you did not enter a contest, you did not win one. Delete the message instead of claiming anything.");
+  if (cats.threats)
+    items.push("Real authorities do not threaten arrest by text or demand instant payment. Hang up / delete, then look up the agency's real number yourself.");
+  if (cats.secrecy)
+    items.push("Tell someone. Mention the message to a friend, family member, or your bank - scammers rely on you keeping it to yourself.");
+  if (cats.mule)
+    items.push("Do not accept money or packages to forward for a stranger. That is how stolen money moves, and your account takes the blame.");
+  items.push("Check through an official channel instead: open the company's real app, type its website address yourself, or call the number on the back of your card.");
+  if (r.score > 0)
+    items.push("Report it if you can (for texts, forward it to 7726 in the US/UK) and delete it.");
+  return items;
+}
+
+/* ---------- Render ---------- */
+const LEVEL_COLORS = ["#1d7a3a", "#c9a227", "#e07b24", "#d23b31"];
+const resultsEl = document.getElementById("results");
+const msgEl = document.getElementById("msg");
+
+function render(text){
+  const r = analyze(text);
+  const pct = Math.min(100, r.score * 10);
+  let html = "";
+
+  html += '<div class="verdict v' + r.levelIdx + '"><p class="level">' + r.level + '</p>' +
+    '<p class="sub">' + (r.levelIdx === 0
+      ? "ScamLens found none of the common scam patterns in this message. That is reassuring - but it is not a guarantee it is safe (see limitations below)."
+      : "ScamLens found " + r.score + " points' worth of red flags. Here is exactly what triggered them.") + "</p>" +
+    '<div class="meter"><i style="width:' + Math.max(pct, r.score ? 8 : 0) + '%;background:' + LEVEL_COLORS[r.levelIdx] + '"></i></div>' +
+    '<p class="meter-label">Red-flag score: ' + r.score + (r.score ? " (higher = more scam patterns found)" : "") + "</p></div>";
+
+  html += '<h3 style="margin:0 0 8px;font-size:1.02rem">The message, with red flags highlighted</h3>';
+  html += '<div class="shown-msg">' + highlight(text, r.hits) + "</div>";
+
+  const cats = Object.values(r.byCategory);
+  if (cats.length || r.linkInfo.findings.length){
+    html += '<h3 style="margin:0 0 10px;font-size:1.02rem">Why these were flagged</h3><ul class="evidence">';
+    for (const c of cats){
+      html += '<li><span class="pts">+' + c.rule.points + ' pts</span><span class="cat">' + c.rule.category + "</span>" +
+        '<p class="why">' + c.rule.why + "</p>" +
+        '<p class="hits">Found: ' + c.phrases.map(p => "<code>" + escapeHtml(p) + "</code>").join(" ") + "</p></li>";
+    }
+    for (const f of r.linkInfo.findings){
+      html += '<li style="border-left-color:#b3261e"><span class="pts">+' + f.points + ' pts</span><span class="cat">Suspicious link</span>' +
+        '<p class="why">' + escapeHtml(f.note) + "</p>" +
+        '<p class="hits">Link: <code>' + escapeHtml(f.url) + "</code></p></li>";
+    }
+    html += "</ul>";
+  }
+
+  html += '<h3 style="margin:0 0 6px;font-size:1.02rem">What to do instead</h3><ul class="todo">';
+  for (const item of buildChecklist(r)) html += "<li>" + item + "</li>";
+  html += "</ul>";
+
+  html += '<p class="disclaimer">ScamLens is a pattern-spotter, not a guarantee. It can miss new scams, and it cannot verify who really sent a message. When money or an account is at stake, always verify through the organization\'s official app or the number on your card.</p>';
+
+  resultsEl.innerHTML = html;
+  document.getElementById("resultCard").scrollIntoView({ behavior:"smooth", block:"nearest" });
+}
+
+document.getElementById("analyzeBtn").addEventListener("click", () => {
+  const text = msgEl.value.trim();
+  if (!text){
+    resultsEl.innerHTML = '<p class="empty-note">There is nothing to analyze yet - paste a message on the left, or tap one of the samples to see how it works.</p>';
+    return;
+  }
+  render(text);
+});
+document.getElementById("clearBtn").addEventListener("click", () => {
+  msgEl.value = "";
+  resultsEl.innerHTML = '<p class="empty-note">Your explanation will appear here - the risky phrases highlighted, why each one matters, and what to do instead.</p>';
+  msgEl.focus();
+});
+
+/* sample chips */
+const chipsEl = document.getElementById("chips");
+for (const s of SAMPLES){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip" + (s.control ? " control" : "");
+  b.textContent = s.label;
+  b.addEventListener("click", () => { msgEl.value = s.text; render(s.text); });
+  chipsEl.appendChild(b);
+}
+</script>
+</body>
+</html>
